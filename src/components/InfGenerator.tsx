@@ -36,7 +36,13 @@ import {
 } from '../utils/packStorage';
 import { getEffectiveHotspot } from '../utils/preferences';
 import { buildZipArchive, readZipArchive, scaleHotspot } from '../utils/zipBuilder';
+import {
+  POSTER_FILENAME,
+  PosterTheme,
+  renderPackPosterPngBytes,
+} from '../utils/posterGenerator';
 import { CursorSprite } from './CursorSprite';
+import { PackPosterCard } from './PackPosterCard';
 import { WindowsInstallWizard } from './WindowsInstallWizard';
 
 function triggerDownload(blob: Blob, filename: string) {
@@ -134,6 +140,9 @@ export const InfGenerator: React.FC<InfGeneratorProps> = ({
   const [selectedExportId, setSelectedExportId] = useState<CursorStateId>('normal');
   const [exportStatus, setExportStatus] = useState<string>('');
   const [zipProgress, setZipProgress] = useState<number | null>(null);
+  const [posterTheme, setPosterTheme] = useState<PosterTheme>('split');
+  const [posterShowHotspots, setPosterShowHotspots] = useState(false);
+  const [includePosterInZip, setIncludePosterInZip] = useState(true);
 
   const importInputRef = useRef<HTMLInputElement>(null);
 
@@ -336,6 +345,23 @@ export const InfGenerator: React.FC<InfGeneratorProps> = ({
         data: encoder.encode(serializePackBackup({ ...backupPack, name: safeName })),
       });
 
+      if (includePosterInZip) {
+        try {
+          const posterBytes = await renderPackPosterPngBytes({
+            packName: safeName,
+            exportSize,
+            theme: posterTheme,
+            showHotspots: posterShowHotspots,
+            customSprites,
+            customHotspots,
+            animations,
+          });
+          entries.push({ name: POSTER_FILENAME, data: posterBytes });
+        } catch {
+          // Keep ZIP packaging resilient even if poster rendering fails
+        }
+      }
+
       const zipBytes = buildZipArchive(entries);
       const zipBuffer = new ArrayBuffer(zipBytes.byteLength);
       new Uint8Array(zipBuffer).set(zipBytes);
@@ -347,7 +373,9 @@ export const InfGenerator: React.FC<InfGeneratorProps> = ({
       const aniCount = animatedStateLabels.length;
       const curCount = CURSOR_STATES.length - aniCount;
       setExportStatus(
-        `Downloaded ${safeName}.zip (${curCount} .cur, ${aniCount} .ani, Install.bat, Uninstall.bat, Install.inf & editable backup)`,
+        `Downloaded ${safeName}.zip (${curCount} .cur, ${aniCount} .ani, installers${
+          includePosterInZip ? `, ${POSTER_FILENAME}` : ''
+        } & editable backup)`,
       );
       onExportSuccess?.();
     } catch {
@@ -689,6 +717,24 @@ export const InfGenerator: React.FC<InfGeneratorProps> = ({
           </pre>
         </div>
       </div>
+
+      <PackPosterCard
+        packName={packName}
+        exportSize={exportSize}
+        customSprites={customSprites}
+        customHotspots={customHotspots}
+        animations={animations}
+        posterTheme={posterTheme}
+        onPosterThemeChange={setPosterTheme}
+        showHotspots={posterShowHotspots}
+        onToggleShowHotspots={setPosterShowHotspots}
+        includeInZip={includePosterInZip}
+        onToggleIncludeInZip={setIncludePosterInZip}
+        onDownloadComplete={(filename) => {
+          setExportStatus(`Downloaded ${filename} (1200×820 showcase poster)`);
+          onExportSuccess?.();
+        }}
+      />
 
       <WindowsInstallWizard packName={safeName} />
     </section>

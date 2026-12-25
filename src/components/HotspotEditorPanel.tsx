@@ -9,6 +9,7 @@ import {
   RotateCcw,
   Scan,
   Scissors,
+  Sparkles,
   Target,
   Trash2,
   Upload,
@@ -28,6 +29,7 @@ import { StateAnimationConfig } from '../utils/packStorage';
 import { getEffectiveHotspot } from '../utils/preferences';
 import { CursorSprite } from './CursorSprite';
 import { BulkAndSheetTools, ImportToolTab } from './BulkAndSheetTools';
+import { SpriteStylingWorkshop } from './SpriteStylingWorkshop';
 
 interface HotspotEditorPanelProps {
   customSprites: Partial<Record<CursorStateId, string>>;
@@ -94,6 +96,7 @@ export const HotspotEditorPanel: React.FC<HotspotEditorPanelProps> = ({
 }) => {
   const [selectedId, setSelectedId] = useState<CursorStateId>(initialStateId ?? 'normal');
   const [importToolTab, setImportToolTab] = useState<ImportToolTab | null>(initialImportTool);
+  const [workshopOpen, setWorkshopOpen] = useState(false);
   const [gridBackdrop, setGridBackdrop] = useState<GridBackdrop>('grid');
   const [isDragOver, setIsDragOver] = useState(false);
   const [uploadError, setUploadError] = useState('');
@@ -112,6 +115,7 @@ export const HotspotEditorPanel: React.FC<HotspotEditorPanelProps> = ({
   const animInputRef = useRef<HTMLInputElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
   const importToolsRef = useRef<HTMLDivElement>(null);
+  const workshopRef = useRef<HTMLDivElement>(null);
 
   const stateDef = getCursorStateById(selectedId);
   const effectiveHotspot = getEffectiveHotspot(selectedId, customHotspots);
@@ -440,6 +444,34 @@ export const HotspotEditorPanel: React.FC<HotspotEditorPanelProps> = ({
         })}
       </div>
 
+      {/* Sprite Cleanup & Styling Workshop */}
+      <div ref={workshopRef}>
+        <SpriteStylingWorkshop
+          expanded={workshopOpen}
+          onToggleExpanded={() => setWorkshopOpen((prev) => !prev)}
+          selectedStateId={selectedId}
+          customSprites={customSprites}
+          animations={animations}
+          onApplySingleSprite={(stateId, dataUrl, hotspot, updatedAnim) => {
+            onUploadSprite(stateId, dataUrl);
+            if (hotspot) onHotspotChange(stateId, hotspot);
+            if (updatedAnim) onAnimationChange(stateId, updatedAnim);
+          }}
+          onApplyAllSprites={(sprites, hotspots, updatedAnims) => {
+            onBatchUploadSprites(sprites, hotspots);
+            if (updatedAnims) {
+              for (const [id, anim] of Object.entries(updatedAnims) as [
+                CursorStateId,
+                StateAnimationConfig,
+              ][]) {
+                onAnimationChange(id, anim);
+              }
+            }
+          }}
+          onOpenDesktopBench={onOpenDesktopBench}
+        />
+      </div>
+
       {/* Main editor workspace */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Left: Magnified clickable 64x64 Hotspot Grid */}
@@ -661,6 +693,18 @@ export const HotspotEditorPanel: React.FC<HotspotEditorPanelProps> = ({
                   Use default sprite
                 </button>
               )}
+
+              <button
+                type="button"
+                onClick={() => {
+                  setWorkshopOpen(true);
+                  workshopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#F4C6D7] bg-[#FDEEF3] px-3.5 py-2 text-xs font-medium text-[#9D174D] hover:bg-[#F9DCE6]"
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                Clean & style sprite
+              </button>
 
               <button
                 type="button"
