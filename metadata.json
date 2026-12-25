@@ -1,0 +1,6 @@
+{
+  "name": "CursorLab Windows",
+  "description": "Interactive playground and studio to customize, calibrate hotspots, and export 12-state custom Windows 10/11 cursor packs with one-click install scripts.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
